@@ -1,0 +1,114 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap");
+@import "tailwindcss";
+@import "bootstrap-icons/font/bootstrap-icons.css";
+
+/* ── Global Reset & Base ── */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  background-color: #f8fafc;
+  color: #1e293b;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+@layer utilities {
+  /* ── Premium Glassmorphism ── */
+  .glass-card {
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+  }
+
+  /* ── Custom HSL Color Tokens ── */
+  :root {
+    --brand-blue: 220 80% 35%;
+    --brand-indigo: 243 75% 59%;
+  }
+
+  /* ── Pulse Glow ── */
+  .pulse-glow {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+    animation: pulse-glow 2s infinite;
+  }
+
+  /* ── Float Animation ── */
+  .animate-float {
+    animation: float 4s ease-in-out infinite;
+  }
+
+  /* ── Shimmer Loading ── */
+  .animate-shimmer {
+    background: linear-gradient(
+      90deg,
+      rgba(241, 245, 249, 0.5) 25%,
+      rgba(226, 232, 240, 0.6) 37%,
+      rgba(241, 245, 249, 0.5) 63%
+    );
+    background-size: 400% 100%;
+    animation: shimmer 1.4s ease infinite;
+  }
+
+  /* ── Slide Up ── */
+  .animate-slide-up {
+    animation: slide-up 0.5s ease both;
+  }
+
+  /* ── Fade In ── */
+  .animate-fade-in {
+    animation: fade-in 0.6s ease both;
+  }
+}
+
+/* ── Keyframe Definitions ── */
+@keyframes pulse-glow {
+  0%   { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+  70%  { transform: scale(1);    box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+
+@keyframes float {
+  0%   { transform: translateY(0px); }
+  50%  { transform: translateY(-8px); }
+  100% { transform: translateY(0px); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
