@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+
 import { isDbConnected } from "../config/db.js";
 import { createMockUser, findMockUserByEmailOrUsername, mockUsers } from "../utils/mockDb.js";
 import bcrypt from "bcryptjs";
@@ -160,22 +161,22 @@ export const loginUser = async (req, res, next) => {
           _id: user.id,
           username: user.username,
           email: user.email,
-          token: generateToken(user._id)
+          token: generateToken(user._id),
         });
       }
-    } else {
-        // Offline Demo Mode Fallback removed. If DB is disconnected, reject login.
-        res.status(503);
-        throw new Error("Service unavailable: database connection required.");
-      }
 
+      res.status(401);
+      throw new Error("Invalid credentials");
+    }
 
-    res.status(401);
-    throw new Error("Invalid credentials");
+    // Offline Demo Mode Fallback removed. If DB is disconnected, reject login.
+    res.status(503);
+    throw new Error("Service unavailable: database connection required.");
   } catch (error) {
     next(error);
   }
 };
+
 
 // @desc    Verify email address using OTP
 // @route   POST /api/auth/verify-email
@@ -361,11 +362,17 @@ export const resetPassword = async (req, res, next) => {
     } else {
       res.status(503);
       throw new Error("Service unavailable: database connection required.");
+    }
+  } catch (error) {
+    next(error);
+  }
+};
 
 // @desc    Mark article as uninterested
 // @route   POST /api/auth/uninterested-article
 // @access  Private
 export const markArticleUninterested = async (req, res, next) => {
+
   try {
     const { url } = req.body;
     if (!url) {
@@ -429,3 +436,4 @@ export const getMe = async (req, res, next) => {
     next(error);
   }
 };
+  

@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
+import StudyMusic from "./StudyMusic";
 
 const StudyMode = () => {
   const [isActive, setIsActive] = useState(false);
   const [elapsedMinutes, setElapsedMinutes] = useState(0);
-  const [ambiance, setAmbiance] = useState("silent");
+
 
   useEffect(() => {
     let interval;
@@ -15,14 +16,12 @@ const StudyMode = () => {
     return () => clearInterval(interval);
   }, [isActive]);
 
-  const ambianceOptions = [
-    { id: "silent", label: "Silent", icon: "bi-volume-mute-fill", color: "slate" },
-    { id: "rain", label: "Rain", icon: "bi-cloud-rain-fill", color: "blue" },
-    { id: "cafe", label: "Café", icon: "bi-cup-hot-fill", color: "amber" },
-    { id: "forest", label: "Forest", icon: "bi-tree-fill", color: "emerald" },
-  ];
+
+
+
 
   const tips = [
+
     { icon: "bi-phone-flip", text: "Put your phone on silent mode" },
     { icon: "bi-door-closed-fill", text: "Close unnecessary browser tabs" },
     { icon: "bi-droplet-fill", text: "Keep water nearby" },
@@ -64,32 +63,9 @@ const StudyMode = () => {
         </button>
       </div>
 
-      {/* Ambiance Selector */}
-      <div>
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-3 text-center">
-          <i className="bi bi-music-note-beamed mr-1 text-blue-600"></i>Ambient Sound
-        </p>
-        <div className="flex flex-wrap justify-center gap-2.5">
-          {ambianceOptions.map((opt) => {
-            const active = ambiance === opt.id;
-            return (
-              <button
-                key={opt.id}
-                onClick={() => setAmbiance(opt.id)}
-                className={
-                  "flex items-center gap-2 rounded-2xl border px-5 py-3 text-xs font-bold transition-all duration-300 cursor-pointer active:scale-[0.96] " +
-                  (active
-                    ? "border-blue-800 bg-blue-800 text-white shadow-lg shadow-blue-800/15"
-                    : "border-slate-200/80 bg-slate-50/60 text-slate-600 hover:border-blue-100 hover:bg-blue-50/40")
-                }
-              >
-                <i className={`bi ${opt.icon} ${active ? "text-white" : "text-blue-600"}`}></i>
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      {/* Study Music */}
+      <StudyMusic />
+
 
       {/* Focus Tips */}
       <div>

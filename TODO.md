@@ -1,10 +1,12 @@
-# TODO - Search Engine Improvements (Articles + Courses)
+# TODO
 
-- [ ] Step 1: Identify click/navigation behavior for articles/courses (ArticleList.jsx, CourseList.jsx)
-- [ ] Step 2: Ensure result URLs are direct educational pages (no search-engine redirects)
-- [ ] Step 3: Increase reliability of 20–30 results for both articles and courses
-- [ ] Step 4: Tighten URL normalization + “bad path” filters in articleService.js and courseService.js
-- [ ] Step 5: Ensure frontend never opens internal search pages when clicking results
-- [ ] Step 6: UI polish for SearchPage / result cards (white + blue-800)
-- [ ] Step 7: Run server + client and manually verify with sample queries
+- [x] Replace StudyMusic WebAudio generator with mp3 playback using assets in `client/src/assets`.
+
+  - [ ] Update `client/src/components/productivity/StudyMusic.jsx` to import and play:
+    - [ ] `binuralBeats.mp3`
+    - [ ] `study music3.mp3`
+    - [ ] `studyMusic 2.mp3`
+  - [ ] Ensure Play/Pause, track switching, and volume slider work.
+  - [ ] Ensure localStorage persistence still works.
+- [ ] Run client build/dev check to confirm no bundler/path errors.
 

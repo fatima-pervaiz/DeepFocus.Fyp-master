@@ -1,4 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { useAuth } from "../../context/AuthContext";
+import { saveFocusSessionApi } from "../../services/api";
+
 
 const PRESETS = [
   { label: "Focus", minutes: 25, icon: "bi-bullseye", color: "from-blue-700 to-indigo-600", ring: "#3b82f6" },
@@ -10,6 +13,17 @@ const PRESETS = [
 const RADIUS = 52;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
+const LS_KEY = "deepfocus_timer_v1";
+const LS_ALERT_KEY = "deepfocus_timer_completed_alerted_v1";
+
+const safeJsonParse = (value) => {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+};
+
 const FocusTimer = () => {
   const [preset, setPreset] = useState(PRESETS[0]);
   const [totalSeconds, setTotalSeconds] = useState(PRESETS[0].minutes * 60);
@@ -17,9 +31,11 @@ const FocusTimer = () => {
   const [running, setRunning] = useState(false);
   const [sessions, setSessions] = useState(0);
   const intervalRef = useRef(null);
+  const [endAt, setEndAt] = useState(null);
 
-  const progress = remaining / totalSeconds;
+  const progress = totalSeconds > 0 ? remaining / totalSeconds : 0;
   const strokeDashoffset = CIRCUMFERENCE * (1 - progress);
+
 
   const fmt = (s) => {
     const m = Math.floor(s / 60).toString().padStart(2, "0");
@@ -27,31 +43,103 @@ const FocusTimer = () => {
     return `${m}:${sec}`;
   };
 
+  // Rehydrate timer from localStorage and keep it accurate using `endAt`.
   useEffect(() => {
-    if (running) {
-      intervalRef.current = setInterval(() => {
-        setRemaining((prev) => {
-          if (prev <= 1) {
-            clearInterval(intervalRef.current);
-            setRunning(false);
-            setSessions((s) => s + 1);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    } else {
-      clearInterval(intervalRef.current);
+    const raw = safeJsonParse(localStorage.getItem(LS_KEY));
+    if (!raw) return;
+
+    const loadedPreset = PRESETS.find((p) => p.label === raw?.presetLabel);
+    const nextPreset = loadedPreset || PRESETS[0];
+
+    const loadedTotalSeconds = Number.isFinite(raw?.totalSeconds) ? raw.totalSeconds : nextPreset.minutes * 60;
+    const loadedRemaining = Number.isFinite(raw?.remaining) ? raw.remaining : loadedTotalSeconds;
+    const loadedRunning = Boolean(raw?.running);
+    const loadedEndAt = Number.isFinite(raw?.endAt) ? raw.endAt : null;
+
+    setPreset(nextPreset);
+    setTotalSeconds(loadedTotalSeconds);
+    setRemaining(loadedRemaining);
+    setRunning(loadedRunning);
+    setEndAt(loadedEndAt);
+  }, []);
+
+  // Drive the UI from `endAt` so it survives component unmount/navigation.
+  useEffect(() => {
+  const tick = () => {
+      if (!running || !endAt) return;
+
+      const now = Date.now();
+      const rem = Math.max(0, Math.ceil((endAt - now) / 1000));
+      setRemaining(rem);
+
+      if (rem <= 0) {
+        setRunning(false);
+        setEndAt(null);
+        setSessions((s) => s + 1);
+
+        // Persist that the timer completed so returning to the page triggers an alert.
+        localStorage.setItem(LS_ALERT_KEY, JSON.stringify({ completedAt: Date.now() }));
+
+        // Save analytics only for logged-in users (DB-backed)
+        if (user) {
+          // Save exactly once per completion (component completion guard)
+          const durationMinutes = Number(preset?.minutes) || 25;
+          const duration = durationMinutes * 1; // backend expects minutes
+          saveFocusSessionApi(duration, preset?.label)
+            .catch((e) => console.error("Failed to save focus session:", e.message));
+        }
+
+        clearInterval(intervalRef.current);
+      }
+    };
+
+    if (running && endAt) {
+      tick();
+      intervalRef.current = setInterval(tick, 500);
+      return () => clearInterval(intervalRef.current);
     }
-    return () => clearInterval(intervalRef.current);
-  }, [running]);
+
+    clearInterval(intervalRef.current);
+    return undefined;
+  }, [running, endAt]);
+
+  // Persist current timer state.
+  useEffect(() => {
+    const payload = {
+      presetLabel: preset?.label,
+      totalSeconds,
+      remaining,
+      running,
+      endAt,
+      savedAt: Date.now(),
+    };
+    localStorage.setItem(LS_KEY, JSON.stringify(payload));
+  }, [preset, totalSeconds, remaining, running, endAt]);
+
+  const { user } = useAuth();
+
+  // Alert once when timer completes, even if user was on another page.
+  useEffect(() => {
+    const rawAlert = safeJsonParse(localStorage.getItem(LS_ALERT_KEY));
+    if (!rawAlert?.completedAt) return;
+
+    // If the timer is already finished in storage, show alert once per completion.
+    if (remaining === 0 && !running) {
+      // Clear immediately to make it a true one-time alert.
+      localStorage.removeItem(LS_ALERT_KEY);
+      // eslint-disable-next-line no-alert
+      alert("DeepFocus session complete!");
+    }
+  }, []);
 
   const selectPreset = useCallback((p) => {
     setRunning(false);
+    setEndAt(null);
     setPreset(p);
     setTotalSeconds(p.minutes * 60);
     setRemaining(p.minutes * 60);
   }, []);
+
 
   const handleReset = useCallback(() => {
     setRunning(false);
@@ -59,6 +147,14 @@ const FocusTimer = () => {
   }, [totalSeconds]);
 
   const isDone = remaining === 0;
+
+  useEffect(() => {
+    // Keep `endAt` in sync when we finish or reset.
+    if (isDone) {
+      setEndAt(null);
+    }
+  }, [isDone]);
+
 
   return (
     <div className="rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-sm space-y-5">
@@ -124,7 +220,25 @@ const FocusTimer = () => {
           </button>
 
           <button
-            onClick={() => setRunning((r) => !r)}
+            onClick={() => {
+              // Start/resume
+              setRunning((prevRunning) => {
+                if (prevRunning) {
+                  // Pause
+                  setEndAt(null);
+                  return false;
+                }
+
+                // Start: set endAt based on currently selected remaining.
+                const nextTotal = totalSeconds;
+                const nextRemaining = remaining;
+                const durationMs = Math.max(0, nextRemaining) * 1000;
+                const newEndAt = Date.now() + durationMs;
+                setEndAt(newEndAt);
+                setSessions((s) => s);
+                return true;
+              });
+            }}
             disabled={isDone}
             className={`h-12 px-8 rounded-xl font-black text-sm text-white flex items-center gap-2 shadow-md transition-all duration-200 cursor-pointer active:scale-[0.96] disabled:opacity-50 disabled:cursor-not-allowed bg-gradient-to-br ${preset.color}`}
           >
@@ -134,6 +248,7 @@ const FocusTimer = () => {
               <><i className="bi bi-play-fill text-base"></i> {isDone ? "Done" : "Start"}</>
             )}
           </button>
+
         </div>
       </div>
 
