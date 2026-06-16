@@ -5,11 +5,13 @@ import { isDbConnected } from "../config/db.js";
 import { createMockUser, findMockUserByEmailOrUsername, mockUsers } from "../utils/mockDb.js";
 import bcrypt from "bcryptjs";
 import { sendOtpEmail } from "../services/emailService.js";
+import { getJwtSecret } from "../utils/jwtSecret.js";
 const generateToken = (id) => {
   // Generate a JWT token using secret from environment or default
-  const secret = process.env.JWT_SECRET || "your_jwt_secret";
+  const secret = getJwtSecret();
   // Token expires in 30 days
   return jwt.sign({ id }, secret, { expiresIn: "30d" });
+
 };
 
 const validatePassword = (password) => {

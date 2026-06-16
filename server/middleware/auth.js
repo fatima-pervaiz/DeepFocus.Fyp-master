@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import { isDbConnected } from "../config/db.js";
 import { findMockUserById } from "../utils/mockDb.js";
+import { getJwtSecret } from "../utils/jwtSecret.js";
 
 export const protect = async (req, res, next) => {
   let token;
@@ -15,10 +16,7 @@ export const protect = async (req, res, next) => {
       token = req.headers.authorization.split(" ")[1];
 
       // Verify token
-      const decoded = jwt.verify(
-        token,
-        process.env.JWT_SECRET || "deepfocus_jwt_secret_fallback"
-      );
+      const decoded = jwt.verify(token, getJwtSecret());
 
       // Get user from token, exclude password
       if (isDbConnected) {

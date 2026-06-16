@@ -14,12 +14,12 @@ const STUDY_TRACKS = [
   },
   {
     id: "study3",
-    label: "Study Music 3",
+    label: "Deep Focus",
     src: studyMusic3,
   },
   {
     id: "study2",
-    label: "Study Music 2",
+    label: "Intense Study",
     src: studyMusic2,
   },
 ];

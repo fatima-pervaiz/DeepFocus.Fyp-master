@@ -20,6 +20,15 @@ const envLocalPath = join(__dirname, ".env.local");
 const envPath = join(__dirname, ".env");
 dotenv.config({ path: existsSync(envLocalPath) ? envLocalPath : envPath });
 
+// Validate JWT secret early so auth never becomes “half-working” between runs
+try {
+  if (!process.env.JWT_SECRET) {
+    throw new Error("JWT_SECRET missing");
+  }
+} catch (e) {
+  console.error("❌ JWT_SECRET is required for stable auth. Set it in server/.env (or environment variables).", e.message);
+}
+
 // Connect to MongoDB
 connectDB();
 
